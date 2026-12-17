@@ -28,12 +28,32 @@
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    FE["islink-frontend<br/>React 18 + Vite (Vercel)"] -->|"HTTP / JSON"| C
+    subgraph API["IsLink.API: ASP.NET Core 8 (Render, Docker)"]
+        C["Controllers"] --> S["Services"]
+        S --> D["EF Core / MongoDB driver"]
+    end
+    D --> PG[("PostgreSQL<br/>users, gigs, orders, reviews, LinkerAI chats")]
+    D --> MG[("MongoDB<br/>conversations, messages, notifications")]
+    S --> GQ["Groq API<br/>llama-3.3-70b"]
 ```
-React SPA (Vercel)  ──fetch──►  ASP.NET Core API (Render, Docker)
-                                   │          │            │
-                                   ▼          ▼            ▼
-                           PostgreSQL     MongoDB      Groq API
-                           (EF Core)      (driver)     (LinkerAI)
+
+Order lifecycle (enforced in `OrderService`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> in_progress
+    pending --> cancelled
+    in_progress --> delivered
+    in_progress --> cancelled
+    delivered --> completed
+    delivered --> revision_requested
+    revision_requested --> in_progress
+    completed --> [*]
+    cancelled --> [*]
 ```
 
 Details, including the data model and LinkerAI flow: [docs/architecture.md](docs/architecture.md).
